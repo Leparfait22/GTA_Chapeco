@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GTA Chapecó 3D — Centro</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Start / Loading Overlay -->
+    <div id="start-overlay">
+      <div class="start-card">
+        <div class="badge">SANTA CATARINA • MAPA REAL</div>
+        <h1 class="gta-title">GTA <span>CHAPECÓ</span></h1>
+        <p class="subtitle">
+          Explore o Centro de Chapecó em 3D — da <strong>Av. Getúlio Vargas</strong> e
+          <strong>O Desbravador</strong> até a <strong>Catedral Santo Antônio</strong> e a
+          <strong>Arena Condá</strong>.
+        </p>
+
+        <div class="controls-grid">
+          <div class="ctrl"><kbd>W A S D</kbd> ou <kbd>↑ ↓ ← →</kbd><span>Dirigir / Andar</span></div>
+          <div class="ctrl"><kbd>F</kbd> ou <kbd>E</kbd><span>Entrar / Sair do carro</span></div>
+          <div class="ctrl"><kbd>ESPAÇO</kbd><span>Freio de mão (Drift) / Pular</span></div>
+          <div class="ctrl"><kbd>SHIFT</kbd><span>Correr (a pé) / Turbo (carro)</span></div>
+          <div class="ctrl"><kbd>H</kbd><span>Buzina</span></div>
+          <div class="ctrl"><kbd>T</kbd><span>Trocar Dia / Pôr do Sol / Noite</span></div>
+          <div class="ctrl"><kbd>C</kbd><span>Ativar / Desativar Chuva e Neblina</span></div>
+          <div class="ctrl"><kbd>M</kbd><span>Abrir Menu de Missões</span></div>
+          <div class="ctrl"><kbd>G</kbd><span>Abrir Garagem / Oficina (no carro)</span></div>
+          <div class="ctrl"><kbd>Q</kbd><span>Trocar Estação da Rádio Chapecó</span></div>
+          <div class="ctrl"><kbd>V</kbd><span>Modo Câmera Cinematográfica (esconde HUD)</span></div>
+          <div class="ctrl"><kbd>MOUSE</kbd><span>Arrastar para girar câmera</span></div>
+          <div class="ctrl"><kbd>R</kbd><span>Resetar carro na pista</span></div>
+        </div>
+
+        <button id="play-btn" disabled>CARREGANDO MAPA DE CHAPECÓ...</button>
+      </div>
+    </div>
+
+    <!-- In-game HUD -->
+    <div id="hud" class="hidden">
+      <!-- Top Left: Logo & Quick Actions -->
+      <div class="hud-top-left">
+        <div class="hud-brand">GTA <span>CHAPECÓ</span></div>
+        <div class="quick-bar">
+          <button class="chip" id="btn-missions" title="Tecla M">🎯 Missões</button>
+          <button class="chip" id="btn-garage" title="Tecla G">🔧 Garagem</button>
+          <button class="chip" id="btn-radio" title="Tecla Q">🔇 Rádio</button>
+          <button class="chip" id="btn-mute" title="Ligar/Desligar Som">🔊</button>
+          <button class="chip" id="btn-time" title="Tecla T">☀ Dia</button>
+          <button class="chip" id="btn-weather" title="Tecla C">🌤 Limpo</button>
+          <button class="chip" id="btn-cine" title="Tecla V — Esconder HUD para gravar">🎬 Cine</button>
+          <button class="chip" data-tp="desbravador">🗿 Desbravador</button>
+          <button class="chip" data-tp="catedral">⛪ Catedral</button>
+          <button class="chip" data-tp="arena-conda">🏟 Arena Condá</button>
+          <button class="chip" data-tp="terminal">🚌 Terminal</button>
+          <button class="chip" data-tp="ecoparque">🌳 Ecoparque</button>
+          <button class="chip" data-tp="shopping">🛍 Shopping Pátio</button>
+          <button class="chip" data-tp="efapi">🎓 Efapi</button>
+          <button class="chip" data-tp="aeroporto">✈ Aeroporto</button>
+        </div>
+      </div>
+
+      <!-- Top Center: Active Mission Box -->
+      <div id="mission-box" class="hidden">
+        <div class="mission-header">
+          <span id="mission-title">Missão</span>
+          <span id="mission-timer">00:45</span>
+        </div>
+        <div id="mission-objective">Objetivo da missão</div>
+        <div class="mission-footer">
+          <span id="mission-progress">1 / 1</span>
+          <button id="btn-cancel-mission">Cancelar</button>
+        </div>
+      </div>
+
+      <!-- GTA Center Banner (Mission Passed / Busted / Drift) -->
+      <div id="gta-banner" class="hidden">
+        <div id="gta-banner-title">MISSÃO CONCLUÍDA!</div>
+        <div id="gta-banner-sub">+R$ 1.200</div>
+      </div>
+
+      <!-- Drift / Toast floating notice -->
+      <div id="toast-notice" class="hidden">+R$ 50 DRIFT!</div>
+
+      <!-- Police Bust Progress Bar -->
+      <div id="bust-bar-wrap" class="hidden">
+        <div class="bust-label">🚔 PM-SC PRENDENDO VOCÊ — ACELERE!</div>
+        <div class="bust-track"><div id="bust-fill"></div></div>
+      </div>
+
+      <!-- Top Right: Mode, Money, Stars -->
+      <div class="hud-top-right">
+        <div class="mode-pill" id="mode-pill">🚗 DIRIGINDO</div>
+        <div class="money-display" id="money-display">R$ 500</div>
+        <div class="stars-display" id="stars-display">☆ ☆ ☆ ☆ ☆</div>
+      </div>
+
+      <!-- Center Action Prompt (Enter/Exit car) -->
+      <div id="action-prompt" class="hidden">Pressione <kbd>F</kbd> para entrar no carro</div>
+
+      <!-- Bottom Left: GTA Minimap -->
+      <div class="minimap-wrap">
+        <canvas id="minimap-canvas" width="210" height="210"></canvas>
+        <div class="minimap-bars">
+          <div class="bar health"><div class="fill" style="width: 100%"></div></div>
+          <div class="bar armor"><div class="fill" style="width: 75%"></div></div>
+        </div>
+      </div>
+
+      <!-- Bottom Right: Street Name & Speedometer -->
+      <div class="hud-bottom-right">
+        <div class="speedo" id="speedo">
+          <span id="speed-val">0</span>
+          <small>KM/H</small>
+        </div>
+        <div class="street-box">
+          <div class="district-name" id="district-name">CHAPECÓ-SC • STREAMING</div>
+          <div class="street-name" id="street-name">Av. Getúlio Vargas</div>
+        </div>
+      </div>
+
+      <!-- Bottom Center Subtle Hint -->
+      <div class="hud-hint">
+        <kbd>WASD</kbd> Mover • <kbd>F</kbd> Entrar/Sair • <kbd>M</kbd> Missões • <kbd>G</kbd> Garagem • <kbd>Q</kbd> Rádio • <kbd>T</kbd> Horário • <kbd>C</kbd> Chuva
+      </div>
+
+      <!-- Mobile Touch Controls (auto-shown on touch/small screens) -->
+      <div id="touch-controls" class="touch-controls">
+        <div class="touch-left">
+          <button class="tbtn" data-key="KeyA">◀</button>
+          <button class="tbtn" data-key="KeyD">▶</button>
+        </div>
+        <div class="touch-right">
+          <div class="touch-row">
+            <button class="tbtn small" id="touch-enter">F</button>
+            <button class="tbtn small" data-key="Space">DRIFT</button>
+            <button class="tbtn small turbo" data-key="ShiftLeft">⚡</button>
+          </div>
+          <div class="touch-row">
+            <button class="tbtn brake" data-key="KeyS">▼</button>
+            <button class="tbtn gas" data-key="KeyW">▲</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Missions Modal -->
+    <div id="missions-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2>🎯 MISSÕES EM CHAPECÓ</h2>
+          <button class="modal-close" data-close="missions-modal">✕</button>
+        </div>
+        <div class="mission-list">
+          <button class="mission-item" data-mission="entrega-arena">
+            <div>
+              <strong>📦 Entrega Expressa: Arena Condá</strong>
+              <p>Leve o pedido até a entrada da Arena Condá antes do tempo acabar.</p>
+            </div>
+            <span class="reward-tag">R$ 1.200</span>
+          </button>
+          <button class="mission-item" data-mission="corrida-getulio">
+            <div>
+              <strong>🏁 Corrida na Av. Getúlio Vargas</strong>
+              <p>Passe por 5 checkpoints em alta velocidade pelo Centro.</p>
+            </div>
+            <span class="reward-tag">R$ 1.800</span>
+          </button>
+          <button class="mission-item" data-mission="fuga-pm">
+            <div>
+              <strong>🚔 Fuga da PM-SC (3 Estrelas)</strong>
+              <p>Ative 3 estrelas e despiste as viaturas sem ser preso!</p>
+            </div>
+            <span class="reward-tag">R$ 2.500</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Garage Modal -->
+    <div id="garage-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2>🔧 GARAGEM CHAPECÓ</h2>
+          <button class="modal-close" data-close="garage-modal">✕</button>
+        </div>
+        <p class="garage-balance">Seu saldo: <strong id="garage-money">R$ 500</strong> • Veículo: <strong id="garage-vehicle">Esportivo</strong></p>
+
+        <div class="garage-section">
+          <h3>Pintura (R$ 200)</h3>
+          <div class="color-row">
+            <button class="color-btn" data-color="#16a34a" style="background:#16a34a" title="Verde Chape"></button>
+            <button class="color-btn" data-color="#dc2626" style="background:#dc2626" title="Vermelho"></button>
+            <button class="color-btn" data-color="#111827" style="background:#111827" title="Preto Fosco"></button>
+            <button class="color-btn" data-color="#f8fafc" style="background:#f8fafc" title="Branco Pérola"></button>
+            <button class="color-btn" data-color="#2563eb" style="background:#2563eb" title="Azul Metálico"></button>
+            <button class="color-btn" data-color="#eab308" style="background:#eab308" title="Dourado"></button>
+            <button class="color-btn" data-color="#9333ea" style="background:#9333ea" title="Roxo Neon"></button>
+          </div>
+        </div>
+
+        <div class="garage-section garage-actions">
+          <button class="garage-action-btn" id="btn-upgrade-turbo">
+            <span>⚡ Upgrade de Turbo (Nível <span id="turbo-lvl">1</span> → <span id="turbo-next">2</span>)</span>
+            <strong id="turbo-price">R$ 600</strong>
+          </button>
+          <button class="garage-action-btn" id="btn-clear-wanted">
+            <span>🚔 Pay 'n' Spray — Limpar Estrelas da PM-SC</span>
+            <strong>R$ 400</strong>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
+
